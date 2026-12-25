@@ -3,6 +3,30 @@ import { createContext, useState, useEffect, useRef } from "react";
 
 export const WeatherContext = createContext();
 
+let countryCapitalsRequest;
+
+const getCountryCapitals = () => {
+  if (!countryCapitalsRequest) {
+    countryCapitalsRequest = fetch("https://countriesnow.space/api/v0.1/countries/capital")
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Country lookup failed (${response.status})`);
+        }
+
+        const result = await response.json();
+        if (result.error || !Array.isArray(result.data)) {
+          throw new Error("Country lookup returned invalid data");
+        }
+        return result.data;
+      })
+      .catch((error) => {
+        countryCapitalsRequest = null;
+        throw error;
+      });
+  }
+  return countryCapitalsRequest;
+};
+
 export const WeatherProvider = ({ children }) => {
   const [weatherData, setWeatherData] = useState(() => {
     // Load from localStorage if available
@@ -31,7 +55,7 @@ export const WeatherProvider = ({ children }) => {
     let cities;
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2`
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1`
       );
       if (!response.ok) {
         throw new Error(`Location lookup failed (${response.status})`);
@@ -52,8 +76,24 @@ export const WeatherProvider = ({ children }) => {
       return;
     }
 
+    let resolvedQuery = query;
+    const place = cities[0];
+    if (place.addresstype === "country" && place.address?.country_code) {
+      const countries = await getCountryCapitals();
+      if (requestId !== searchRequestId.current) {
+        return;
+      }
+
+      const country = countries.find(
+        (entry) => entry.iso2?.toLowerCase() === place.address.country_code.toLowerCase()
+      );
+      if (country?.capital) {
+        resolvedQuery = `${country.capital}, ${place.address.country}`;
+      }
+    }
+
     setNoResult(false);
-    setSavedCity(query);
+    setSavedCity(resolvedQuery);
   };
 
   // Whenever weatherData changes, save to localStorage

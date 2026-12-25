@@ -49,7 +49,7 @@ function CountryWeatherInfoGridBoxes() {
   const { unit, savedCity, noResult, setNoResult } = useContext(WeatherContext) // false => metric, true => imperial
   useEffect(() => {
     fetch(
-      `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2`
+      `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2&addressdetails=1`
     )
       .then((response) => response.json())
       .then((cities) => {
@@ -59,7 +59,17 @@ function CountryWeatherInfoGridBoxes() {
           return;
         } else {
           setNoResult(false);
-          setCityName(city.display_name);
+          const address = city.address;
+          const locality =
+            address?.city ||
+            address?.town ||
+            address?.village ||
+            address?.municipality ||
+            address?.hamlet ||
+            city.name ||
+            city.display_name.split(",")[0].trim();
+          const country = address?.country;
+          setCityName(country ? `${locality}, ${country}` : locality);
           const timezoneId = tzlookup(city.lat, city.lon);
           if (unit) {
             fetch(
