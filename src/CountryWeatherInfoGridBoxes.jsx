@@ -46,14 +46,21 @@ function CountryWeatherInfoGridBoxes() {
   }
   const [data, setData] = useState(null);
   const [cityName, setCityName] = useState(null);
-  const { unit, savedCity, noResult, setNoResult } = useContext(WeatherContext) // false => metric, true => imperial
+  const { unit, savedCity, selectedLocation, noResult, setNoResult } = useContext(WeatherContext) // false => metric, true => imperial
   useEffect(() => {
-    fetch(
-      `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2&addressdetails=1`
-    )
-      .then((response) => response.json())
-      .then((cities) => {
-        const city = cities[0];
+    const locationRequest = selectedLocation
+      ? Promise.resolve({
+          lat: selectedLocation.latitude,
+          lon: selectedLocation.longitude,
+          label: selectedLocation.label,
+        })
+      : fetch(
+          `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2&addressdetails=1`
+        )
+          .then((response) => response.json())
+          .then((cities) => cities[0]);
+
+    locationRequest.then((city) => {
         if (!city) {
           setNoResult(true);
           return;
@@ -61,6 +68,7 @@ function CountryWeatherInfoGridBoxes() {
           setNoResult(false);
           const address = city.address;
           const locality =
+            city.label ||
             address?.city ||
             address?.town ||
             address?.village ||
@@ -69,7 +77,7 @@ function CountryWeatherInfoGridBoxes() {
             city.name ||
             city.display_name.split(",")[0].trim();
           const country = address?.country;
-          setCityName(country ? `${locality}, ${country}` : locality);
+          setCityName(country && !city.label ? `${locality}, ${country}` : locality);
           const timezoneId = tzlookup(city.lat, city.lon);
           if (unit) {
             fetch(
@@ -86,7 +94,7 @@ function CountryWeatherInfoGridBoxes() {
           }
         }
       });
-  }, [unit, savedCity, setNoResult]);
+  }, [unit, savedCity, selectedLocation, setNoResult]);
 
   const date = new Date();
   const today = date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });

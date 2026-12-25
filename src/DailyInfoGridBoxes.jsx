@@ -53,19 +53,24 @@ function DailyInfoGridBoxes() {
     97: StormIcon,
     99: StormIcon
   }
-  const [cityName, setCityName] = useState(null);
-  const { unit, savedCity } = useContext(WeatherContext)
+  const { unit, savedCity, selectedLocation } = useContext(WeatherContext)
   useEffect(() => {
-    fetch(
-      `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2`
-    )
-      .then((response) => response.json())
-      .then((cities) => {
-        const city = cities[0];
+    const locationRequest = selectedLocation
+      ? Promise.resolve({
+          lat: selectedLocation.latitude,
+          lon: selectedLocation.longitude,
+          label: selectedLocation.label,
+        })
+      : fetch(
+          `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2`
+        )
+          .then((response) => response.json())
+          .then((cities) => cities[0]);
+
+    locationRequest.then((city) => {
         if (!city) {
           return;
         } else {
-          setCityName(city.display_name);
           const timezoneId = tzlookup(city.lat, city.lon);
 
           if (unit) {
@@ -83,7 +88,7 @@ function DailyInfoGridBoxes() {
           }
         }
       });
-  }, [unit, savedCity]);
+  }, [unit, savedCity, selectedLocation]);
 
   return (
     <div className="dailyInfoGridBoxes">

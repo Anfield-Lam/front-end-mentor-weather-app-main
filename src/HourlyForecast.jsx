@@ -55,28 +55,36 @@ function HourlyForecast() {
     weekday: "long",
   });
   const todayIndex = weekDayNames.indexOf(today);
-  const { unit, savedCity } = useContext(WeatherContext);
+  const { unit, savedCity, selectedLocation } = useContext(WeatherContext);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadForecast() {
       try {
-        const cityResponse = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2`,
-          { signal: controller.signal }
-        );
-        if (!cityResponse.ok) {
-          throw new Error(`Location lookup failed (${cityResponse.status})`);
-        }
+        let city;
+        if (selectedLocation) {
+          city = {
+            lat: selectedLocation.latitude,
+            lon: selectedLocation.longitude,
+          };
+        } else {
+          const cityResponse = await fetch(
+            `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2`,
+            { signal: controller.signal }
+          );
+          if (!cityResponse.ok) {
+            throw new Error(`Location lookup failed (${cityResponse.status})`);
+          }
 
-        const cities = await cityResponse.json();
-        const city = cities[0];
+          const cities = await cityResponse.json();
+          city = cities[0];
+        }
         if (!city) {
           throw new Error("Location lookup returned no results");
         }
 
-        const timezoneId = tzlookup(city.lat, city.lon);
+        const timezoneId = selectedLocation?.timezone || tzlookup(city.lat, city.lon);
         let forecastResponse;
         if (unit) {
           forecastResponse = await fetch(
@@ -109,7 +117,7 @@ function HourlyForecast() {
 
     loadForecast();
     return () => controller.abort();
-  }, [unit, savedCity]);
+  }, [unit, savedCity, selectedLocation]);
 
   const selectedHours = selectedDate && data?.hourly?.time
     ? data.hourly.time.reduce((hours, time, index) => {

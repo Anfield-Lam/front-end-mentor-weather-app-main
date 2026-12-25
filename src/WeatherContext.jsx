@@ -43,6 +43,10 @@ export const WeatherProvider = ({ children }) => {
     const savedCity = localStorage.getItem("savedCity");
     return savedCity ? JSON.parse(savedCity) : "Hong Kong"; // Default city
   });
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    const savedLocation = localStorage.getItem("selectedLocation");
+    return savedLocation ? JSON.parse(savedLocation) : null;
+  });
 
   const [noResult, setNoResult] = useState(() => {
     return false; // false => city found, true => city not found
@@ -50,8 +54,24 @@ export const WeatherProvider = ({ children }) => {
   const searchRequestId = useRef(0);
 
   const searchCity = async (cityName) => {
-    const query = cityName.trim();
     const requestId = ++searchRequestId.current;
+    if (
+      cityName &&
+      typeof cityName === "object" &&
+      Number.isFinite(cityName.latitude) &&
+      Number.isFinite(cityName.longitude)
+    ) {
+      const location = {
+        ...cityName,
+        query: cityName.query || cityName.label,
+      };
+      setNoResult(false);
+      setSavedCity(location.query);
+      setSelectedLocation(location);
+      return location;
+    }
+
+    const query = cityName.trim();
     let cities;
     try {
       const response = await fetch(
@@ -73,11 +93,26 @@ export const WeatherProvider = ({ children }) => {
     }
     if (!cities[0]) {
       setNoResult(true);
-      return;
+      return null;
     }
 
     let resolvedQuery = query;
     const place = cities[0];
+    const address = place.address;
+    const locality =
+      address?.city ||
+      address?.town ||
+      address?.village ||
+      address?.municipality ||
+      address?.hamlet ||
+      place.name ||
+      place.display_name.split(",")[0].trim();
+    const countryName = address?.country;
+    let label =
+      countryName && locality.toLowerCase() !== countryName.toLowerCase()
+        ? `${locality}, ${countryName}`
+        : locality;
+
     if (place.addresstype === "country" && place.address?.country_code) {
       const countries = await getCountryCapitals();
       if (requestId !== searchRequestId.current) {
@@ -88,12 +123,22 @@ export const WeatherProvider = ({ children }) => {
         (entry) => entry.iso2?.toLowerCase() === place.address.country_code.toLowerCase()
       );
       if (country?.capital) {
-        resolvedQuery = `${country.capital}, ${place.address.country}`;
+        resolvedQuery = `${country.capital}, ${countryName}`;
+        label = resolvedQuery;
       }
     }
 
     setNoResult(false);
     setSavedCity(resolvedQuery);
+    setSelectedLocation(null);
+    return {
+      query: resolvedQuery,
+      label,
+      ...(place.addresstype !== "country" && {
+        latitude: Number(place.lat),
+        longitude: Number(place.lon),
+      }),
+    };
   };
 
   // Whenever weatherData changes, save to localStorage
@@ -113,8 +158,16 @@ export const WeatherProvider = ({ children }) => {
     localStorage.setItem("savedCity", JSON.stringify(savedCity));
   }, [savedCity]);
 
+  useEffect(() => {
+    if (selectedLocation) {
+      localStorage.setItem("selectedLocation", JSON.stringify(selectedLocation));
+    } else {
+      localStorage.removeItem("selectedLocation");
+    }
+  }, [selectedLocation]);
+
   return (
-    <WeatherContext.Provider value={{ weatherData, setWeatherData, unit, setUnit, savedCity, searchCity, noResult, setNoResult }}>
+    <WeatherContext.Provider value={{ weatherData, setWeatherData, unit, setUnit, savedCity, selectedLocation, searchCity, noResult, setNoResult }}>
       {children}
     </WeatherContext.Provider>
   );
