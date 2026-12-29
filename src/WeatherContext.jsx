@@ -5,7 +5,7 @@ export const WeatherContext = createContext();
 
 let countryCapitalsRequest;
 
-const getCountryCapitals = () => {
+export const getCountryCapitals = () => {
   if (!countryCapitalsRequest) {
     countryCapitalsRequest = fetch("https://countriesnow.space/api/v0.1/countries/capital")
       .then(async (response) => {

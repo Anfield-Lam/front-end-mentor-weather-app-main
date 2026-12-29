@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import './SearchBar.css'
 import searchIcon from "./assets/images/icon-search.svg"
-import { WeatherContext } from "./WeatherContext";
+import { getCountryCapitals, WeatherContext } from "./WeatherContext";
 
 const RECENT_SEARCHES_KEY = "recentCities";
 const MIN_CITY_POPULATION = 1000;
@@ -95,15 +95,44 @@ function SearchBar() {
 
     const timeoutId = setTimeout(async () => {
       try {
-        const response = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=20&language=en&format=json`,
-          { signal: controller.signal }
-        );
+        const countryCapitalsRequest = getCountryCapitals()
+          .then((countries) => ({ countries, error: null }))
+          .catch((error) => ({ countries: null, error }));
+        const [response, countryLookup] = await Promise.all([
+          fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=20&language=en&format=json`,
+            { signal: controller.signal }
+          ),
+          countryCapitalsRequest,
+        ]);
         if (!response.ok) {
           throw new Error(`City suggestions failed (${response.status})`);
         }
 
         const data = await response.json();
+        const normalizedQuery = normalizePlaceName(query);
+        const matchingCountry = countryLookup.countries?.find(
+          (country) => normalizePlaceName(country.name) === normalizedQuery
+        );
+        if (matchingCountry?.capital) {
+          const countryName =
+            matchingCountry.iso2?.toUpperCase() === "HK" ? "China" : matchingCountry.name;
+          const label = `${matchingCountry.capital}, ${countryName}`;
+          if (!controller.signal.aborted) {
+            setSuggestionResult({
+              query,
+              locations: [{
+                name: matchingCountry.capital,
+                country: countryName,
+                label,
+                query: label,
+              }],
+            });
+            setSuggestionError(null);
+          }
+          return;
+        }
+
         const inputPlaceName = normalizePlaceName(query.split(",")[0]);
         const candidates = (data.results || [])
           .filter(
@@ -195,7 +224,14 @@ function SearchBar() {
 
         if (!controller.signal.aborted) {
           setSuggestionResult({ query, locations: citySuggestions });
-          setSuggestionError(null);
+          setSuggestionError(
+            countryLookup.error
+              ? {
+                  query,
+                  message: "Country capital lookup failed. Showing city matches instead.",
+                }
+              : null
+          );
         }
       } catch {
         if (!controller.signal.aborted) {
