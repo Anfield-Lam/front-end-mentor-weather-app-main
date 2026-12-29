@@ -11,7 +11,9 @@ function App() {
         <Header/>
         <div className='aboveSearchBarText'>How's the sky looking today?</div>
         <SearchBar/>
-        <ResultContext/>
+        <div className="weatherDashboard">
+          <ResultContext/>
+        </div>
       </WeatherProvider>
     </div>
   )

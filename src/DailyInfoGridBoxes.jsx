@@ -93,8 +93,12 @@ function DailyInfoGridBoxes() {
   return (
     <div className="dailyInfoGridBoxes">
       <div className='belowFourBoxesText'>Daily forecast</div>
-      <div className="sevenBox">
+      <div className="sevenBox" role={data ? undefined : "status"} aria-label={data ? undefined : "Loading daily forecast"}>
         {Array.from({ length: 7 }, (_, day) => {
+          if (!data?.daily?.time?.[day]) {
+            return <div className="box dailyBox dailySkeleton forecastSkeleton" key={day} aria-hidden="true" />;
+          }
+
           let weekdayShort = "";
           if (data?.daily?.time?.[day]) {
             weekdayShort = new Date(data?.daily?.time?.[day]).toLocaleDateString("en-US", {
@@ -102,7 +106,7 @@ function DailyInfoGridBoxes() {
             });
           }
           return (
-            <div className="box dailyBox">
+            <div className="box dailyBox" key={day}>
               <div className="dayText">{weekdayShort}</div>
               <img className="dayWeather" src={weatherCodeMapping[data?.daily?.weather_code?.[day]]} />
               <div className="dayTemperature">

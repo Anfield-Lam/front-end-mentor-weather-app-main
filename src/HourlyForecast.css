@@ -119,3 +119,59 @@
   font-size: 1.4rem;
   padding-left: 0.75rem
 }
+
+.hourlySkeletonList {
+  display: flex;
+  flex-direction: column;
+}
+
+.hourlySkeleton {
+  flex: 0 0 3rem;
+}
+
+@media (min-width: 900px) {
+  .hourlyForecast {
+    grid-area: hourly;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  .HourlyBox {
+    max-width: none;
+    min-height: 34rem;
+    height: 34rem;
+  }
+  
+  .top {
+    margin-bottom: 0.5rem;
+  }
+
+  .HourlyBox .top .text {
+    height: auto;
+    padding: 0;
+    font-size: 1rem;
+    white-space: nowrap;
+    align-items: center;
+  }
+
+  .daySelectorLoading {
+    width: 2.25rem;
+    max-width: 2.25rem;
+    padding: 0 0.5rem;
+  }
+
+  .bottom {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    height: 0;
+  }
+
+  .hour {
+    height: 3rem;
+  }
+
+  .hourText {
+    font-size: 1rem;
+  }
+}

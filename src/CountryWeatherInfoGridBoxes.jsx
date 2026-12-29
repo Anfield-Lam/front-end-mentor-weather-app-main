@@ -46,61 +46,133 @@ function CountryWeatherInfoGridBoxes() {
   }
   const [data, setData] = useState(null);
   const [cityName, setCityName] = useState(null);
+  const [loadedRequest, setLoadedRequest] = useState(null);
+  const [error, setError] = useState(null);
   const { unit, savedCity, selectedLocation, noResult, setNoResult } = useContext(WeatherContext) // false => metric, true => imperial
-  useEffect(() => {
-    const locationRequest = selectedLocation
-      ? Promise.resolve({
-          lat: selectedLocation.latitude,
-          lon: selectedLocation.longitude,
-          label: selectedLocation.label,
-        })
-      : fetch(
-          `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2&addressdetails=1`
-        )
-          .then((response) => response.json())
-          .then((cities) => cities[0]);
+  const requestKey = JSON.stringify([
+    unit,
+    savedCity,
+    selectedLocation?.latitude,
+    selectedLocation?.longitude,
+    selectedLocation?.label,
+  ]);
+  const loading = loadedRequest !== requestKey;
 
-    locationRequest.then((city) => {
-        if (!city) {
-          setNoResult(true);
-          return;
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadWeather() {
+      try {
+        let city;
+        if (selectedLocation) {
+          city = {
+            lat: selectedLocation.latitude,
+            lon: selectedLocation.longitude,
+            label: selectedLocation.label,
+          };
         } else {
-          setNoResult(false);
-          const address = city.address;
-          const locality =
-            city.label ||
-            address?.city ||
-            address?.town ||
-            address?.village ||
-            address?.municipality ||
-            address?.hamlet ||
-            city.name ||
-            city.display_name.split(",")[0].trim();
-          const country = address?.country;
-          setCityName(country && !city.label ? `${locality}, ${country}` : locality);
-          const timezoneId = tzlookup(city.lat, city.lon);
-          if (unit) {
-            fetch(
-              `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&forecast_days=1&current=temperature,apparent_temperature,relativehumidity_2m,windspeed_10m,precipitation,weather_code&timezone=${timezoneId}&temperature_unit=fahrenheit&windspeed_unit=mph&precipitation_unit=inch`
-            )
-              .then((response) => response.json())
-              .then((forecastData) => setData(forecastData));
-          } else {
-            fetch(
-              `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&forecast_days=1&current=temperature,apparent_temperature,relativehumidity_2m,windspeed_10m,precipitation,weather_code&timezone=${timezoneId}`
-            )
-              .then((response) => response.json())
-              .then((forecastData) => setData(forecastData));
+          const locationResponse = await fetch(
+            `https://nominatim.openstreetmap.org/search?q=${savedCity}&format=jsonv2&addressdetails=1`
+          );
+          if (!locationResponse.ok) {
+            throw new Error(`Location lookup failed (${locationResponse.status})`);
           }
+          const cities = await locationResponse.json();
+          city = cities[0];
         }
-      });
-  }, [unit, savedCity, selectedLocation, setNoResult]);
+
+        if (!city) {
+          if (!cancelled) {
+            setNoResult(true);
+            setLoadedRequest(requestKey);
+          }
+          return;
+        }
+
+        const address = city.address;
+        const locality =
+          city.label ||
+          address?.city ||
+          address?.town ||
+          address?.village ||
+          address?.municipality ||
+          address?.hamlet ||
+          city.name ||
+          city.display_name.split(",")[0].trim();
+        const country = address?.country;
+        const nextCityName = country && !city.label ? `${locality}, ${country}` : locality;
+        const timezoneId = tzlookup(city.lat, city.lon);
+        const unitParams = unit
+          ? "&temperature_unit=fahrenheit&windspeed_unit=mph&precipitation_unit=inch"
+          : "";
+        const weatherResponse = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&forecast_days=1&current=temperature,apparent_temperature,relativehumidity_2m,windspeed_10m,precipitation,weather_code&timezone=${timezoneId}${unitParams}`
+        );
+        if (!weatherResponse.ok) {
+          throw new Error(`Weather request failed (${weatherResponse.status})`);
+        }
+        const forecastData = await weatherResponse.json();
+
+        if (!cancelled) {
+          setCityName(nextCityName);
+          setData(forecastData);
+          setError(null);
+          setNoResult(false);
+          setLoadedRequest(requestKey);
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setError(requestError.message);
+          setNoResult(false);
+          setLoadedRequest(requestKey);
+        }
+      }
+    }
+
+    loadWeather();
+    return () => {
+      cancelled = true;
+    };
+  }, [unit, savedCity, selectedLocation, setNoResult, requestKey]);
 
   const date = new Date();
   const today = date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 
-  if (noResult) {
+  if (loading) {
+    return <div className="loading" role="status" aria-live="polite">
+      <div className="big">
+        <div className="loadingContent">
+          <div className="loadingDots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="loadingText">Loading...</div>
+        </div>
+      </div>
+      <div className="fourBox">
+        <div className="box feelsLike">
+          <div className="feelsLikeText text">Feels Like</div>
+          <div className="feelsLikeTemperature data">-</div>
+        </div>
+        <div className="box humidity">
+          <div className="humidityText text">Humidity</div>
+          <div className="humidityPercentage data">-</div>
+        </div>
+        <div className="box wind">
+          <div className="windText text">Wind</div>
+          <div className="windSpeed data">-</div>
+        </div>
+        <div className="box precipitation">
+          <div className="precipitationText text">Precipitation</div>
+          <div className="precipitationHeight data">-</div>
+        </div>
+      </div>
+    </div>;
+  } else if (noResult) {
     return <div className="noResult">No search results found!</div>;
+  } else if (error) {
+    return <div className="weatherError" role="alert">{`Unable to load weather: ${error}`}</div>;
   }
 
   return (

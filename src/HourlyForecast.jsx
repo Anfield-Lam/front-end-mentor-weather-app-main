@@ -136,14 +136,14 @@ function HourlyForecast() {
           <div className='text'>
             Hourly forecast
           </div>
-          <div className='daySelector' onClick={() => setActive(!active)}>
+          <div className={`daySelector${selectedDate ? "" : " daySelectorLoading"}`} onClick={() => setActive(!active)}>
             <div className='day'>
               {selectedDate
                 ? new Date(`${selectedDate}T00:00:00Z`).toLocaleDateString("en-US", {
                     weekday: "long",
                     timeZone: "UTC",
                   })
-                : "Loading"}
+                : "-"}
             </div>
             <img className="dropDownIcon" src={dropDownIcon} alt="dropDownIcon"/>
           </div>
@@ -152,7 +152,15 @@ function HourlyForecast() {
           {error ? (
             <div role="alert">{`Unable to load hourly forecast: ${error}`}</div>
           ) : selectedHours.length === 0 ? (
-            <div>{data ? "No hourly data available for this day." : "Loading hourly forecast..."}</div>
+            data ? (
+              <div>No hourly data available for this day.</div>
+            ) : (
+              <div className="hourlySkeletonList" role="status" aria-label="Loading hourly forecast">
+                {Array.from({ length: 8 }, (_, hour) => (
+                  <div className="hour hourlySkeleton forecastSkeleton" key={hour} aria-hidden="true" />
+                ))}
+              </div>
+            )
           ) : (
             selectedHours.map((index, hour) => {
               const forecastTime = data.hourly.time[index];
