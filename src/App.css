@@ -38,18 +38,29 @@
 @media (min-width: 900px) {
   .app {
     position: relative;
-    width: calc(100% - 4rem);
-    max-width: 1440px;
+    width: 85%;
+    max-width: 1200px;
     margin: 1rem auto;
+  }
+
+  .header {
+    position: absolute;
+    top: 1rem;
+    left: 0;
+  }
+
+  .aboveSearchBarText {
+    font-size: clamp(1.75rem, 3.3vw, 2rem);
+    padding: 5.625rem 0 2.75rem;
   }
 
   .weatherDashboard {
     display: grid;
-    grid-template-columns: minmax(0, 2.08fr) minmax(18rem, 1fr);
+    grid-template-columns: minmax(0, 2.08fr) minmax(16rem, 1fr);
     grid-template-areas:
       "current hourly"
       "daily hourly";
-    gap: 1.5rem;
+    gap: 1.375rem;
     align-items: stretch;
   }
 }

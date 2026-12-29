@@ -200,10 +200,10 @@
   }
 
   .big {
-    height: 14rem;
-    margin-bottom: 1.5rem;
+    height: 12.125rem;
+    margin-bottom: 1.25rem;
     flex-direction: row;
-    padding: 2rem;
+    padding: 1rem;
   }
 
   .countryDayInfo {
@@ -214,39 +214,51 @@
     justify-content: flex-end;
     gap: 1rem;
     width: auto;
+    margin-right: -1rem;
   }
 
   .Icon {
-    width: 7rem;
+    width: 4rem;
   }
 
   .countryTemperature {
-    font-size: 4.5rem;
+    font-size: 3.75rem;
   }
 
   .fourBox {
     height: auto;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.125rem;
+    gap: 1rem;
   }
 
   .box {
     box-sizing: border-box;
-    min-height: 5.75rem;
-    padding: 0.75rem 1rem;
+    min-height: 5rem;
+    padding: 0.75rem;
   }
 
   .fourBox .text {
     height: auto;
     padding: 0;
+    font-size: 0.75rem;
   }
 
   .text {
-    font-size: 0.9rem;
+    font-size: 0.75rem;
   }
 
   .data {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     margin-bottom: 0;
+  }
+
+  .specificCountry {
+    padding-left: 0;
+    font-size: 1.15rem;
+  }
+
+  .specificDay {
+    padding-left: 0;
+    font-size: 0.8rem;
   }
 }

@@ -138,12 +138,12 @@
 
   .HourlyBox {
     max-width: none;
-    min-height: 34rem;
-    height: 34rem;
+    min-height: 30rem;
+    height: 30rem;
   }
   
   .top {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .HourlyBox .top .text {
@@ -154,10 +154,17 @@
     align-items: center;
   }
 
+  .daySelector {
+    width: 6rem;
+    max-width: 6rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
+  }
+
   .daySelectorLoading {
     width: 2.25rem;
     max-width: 2.25rem;
-    padding: 0 0.5rem;
   }
 
   .bottom {
@@ -168,10 +175,16 @@
   }
 
   .hour {
-    height: 3rem;
+    box-sizing: border-box;
+    height: 2.5625rem;
+    margin: 0 1rem 0.625rem;
   }
 
   .hourText {
-    font-size: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .hourlySkeleton {
+    flex-basis: 2.5625rem;
   }
 }
