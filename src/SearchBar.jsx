@@ -63,6 +63,7 @@ function SearchBar() {
   const [suggestionResult, setSuggestionResult] = useState({ query: "", locations: [] });
   const [suggestionError, setSuggestionError] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedSuggestion, setSelectedSuggestion] = useState(null);
   const [recentSearches, setRecentSearches] = useState(() => {
     const storedSearches = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || "[]");
     return Array.isArray(storedSearches)
@@ -250,6 +251,13 @@ function SearchBar() {
   }, [isOpen, query]);
 
   const submitSearch = async (searchInput = query) => {
+    if (
+      typeof searchInput === "string" &&
+      selectedSuggestion?.query === searchInput
+    ) {
+      searchInput = selectedSuggestion;
+    }
+
     const hasCoordinates =
       searchInput &&
       typeof searchInput === "object" &&
@@ -291,6 +299,7 @@ function SearchBar() {
         setRecentSearches(updatedSearches);
         localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updatedSearches));
         setText("");
+        setSelectedSuggestion(null);
       }
       setIsOpen(false);
     } catch {
@@ -307,8 +316,9 @@ function SearchBar() {
   };
 
   const selectLocation = (location) => {
+    setText(location.query || location.label);
+    setSelectedSuggestion(location);
     setIsOpen(false);
-    void submitSearch(location);
   };
 
   const currentSuggestions = suggestionResult.query === query ? suggestionResult.locations : [];
@@ -325,7 +335,10 @@ function SearchBar() {
           className='SearchBarText'
           type="text"
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            setSelectedSuggestion(null);
+          }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder='Search for a place...'
